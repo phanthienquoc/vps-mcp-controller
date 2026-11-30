@@ -41,7 +41,25 @@ if [[ -n "$DEPLOY_CALLER" && "$DEPLOY_CALLER" != "root" ]]; then
     echo "Unable to resolve the SSH deploy caller" >&2
     exit 1
   fi
-  for trusted_path in /opt "$REPO_DIR" "$REPO_DIR/.git" "$REPO_DIR/scripts" "$REPO_DIR/deploy" "$REPO_DIR/deploy/k3s" "$0"; do
+  for trusted_path in /opt "$REPO_DIR" "$REPO_DIR/.git" "$REPO_DIR/scripts" "$REPO_DIR/deploy" "$REPO_DIR/deploy/k3s" \
+    "$REPO_DIR/deploy/k3s/namespace.yaml" \
+    "$REPO_DIR/deploy/k3s/certificate.yaml" \
+    "$REPO_DIR/deploy/k3s/deployment.yaml" \
+    "$REPO_DIR/deploy/k3s/oauth-pvc.yaml" \
+    "$REPO_DIR/deploy/k3s/service.yaml" \
+    "$REPO_DIR/deploy/k3s/ingress.yaml" "$0"; do
+    if [[ ! -e "$trusted_path" || -L "$trusted_path" ]]; then
+      echo "Trusted deployment path is missing or symlinked: $trusted_path" >&2
+      exit 1
+    fi
+    if [[ "$(stat -c '%U:%G' "$trusted_path")" != "root:root" ]]; then
+      echo "Trusted deployment path is not root-owned: $trusted_path" >&2
+      exit 1
+    fi
+    if find "$trusted_path" -maxdepth 0 -perm /022 -print -quit | grep -q .; then
+      echo "Trusted deployment path is group/world-writable: $trusted_path" >&2
+      exit 1
+    fi
     if sudo -u "$DEPLOY_CALLER" test -w "$trusted_path"; then
       echo "SSH deploy user can write trusted path: $trusted_path" >&2
       exit 1
