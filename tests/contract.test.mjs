@@ -76,3 +76,22 @@ test("privileged installers and preflight enforce root-owned deployment sources"
   assert.ok(preflightScript.includes("CHECK_USER="));
   assert.ok(preflightScript.includes('check_trusted_path "$REPO_DIR/deploy/k3s"'));
 });
+
+
+test("root deploy entrypoint validates every deployment manifest against SSH-user writes", () => {
+  const manifestPaths = [
+    '"$REPO_DIR/deploy/k3s/namespace.yaml"',
+    '"$REPO_DIR/deploy/k3s/certificate.yaml"',
+    '"$REPO_DIR/deploy/k3s/deployment.yaml"',
+    '"$REPO_DIR/deploy/k3s/oauth-pvc.yaml"',
+    '"$REPO_DIR/deploy/k3s/service.yaml"',
+    '"$REPO_DIR/deploy/k3s/ingress.yaml"',
+  ];
+  for (const path of manifestPaths) {
+    assert.ok(deployScript.includes(path), `missing trusted manifest guard: ${path}`);
+  }
+  assert.ok(deployScript.includes('[[ ! -e "$trusted_path" || -L "$trusted_path" ]]'));
+  assert.ok(deployScript.includes('stat -c \'%U:%G\' "$trusted_path"'));
+  assert.ok(deployScript.includes('find "$trusted_path" -maxdepth 0 -perm /022'));
+  assert.ok(deployScript.includes('sudo -u "$DEPLOY_CALLER" test -w "$trusted_path"'));
+});
