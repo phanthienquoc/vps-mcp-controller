@@ -43,4 +43,5 @@
 - Root Agent runs as UID 0 on the host and is exposed only through a Unix socket with owner root, group `vps-mcp` and mode 0660. The OAuth bootstrap Pod is not mounted to this socket.
 - Root Agent uses fixed executable paths and validated argument arrays; no model-supplied shell strings.
 - Trusted checkout and deployment manifests are root-owned; deployment verifies an immutable commit.
+- The root deploy entrypoint re-checks every deployment manifest as a regular root-owned, non-symlink, non-group/world-writable path and verifies the invoking non-root SSH deploy user cannot write it before applying manifests.
 - Autonomous mutations remain allowlisted; stock/media namespaces and all other deployments are denied.
