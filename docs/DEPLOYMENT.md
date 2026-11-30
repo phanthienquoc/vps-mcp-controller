@@ -115,6 +115,18 @@ Required Environment variables:
 
 Required Environment secrets: `VPS_SSH_PRIVATE_KEY`, `VPS_KNOWN_HOSTS`, and read-only `GHCR_READ_TOKEN`. The workflow requires successful CI for the exact immutable master SHA, SSH with `-o StrictHostKeyChecking=yes` and the pinned `VPS_KNOWN_HOSTS` file, plus a read-only VPS preflight before image publication. The root-owned entrypoint independently verifies the requested SHA is reachable from `origin/master` and applies manifests archived from that trusted checkout.
 
+## Read-only host preflight (required before installation or deployment)
+
+Run this command on the VPS from the existing checkout:
+
+```bash
+sudo bash /opt/vps-mcp-controller/scripts/preflight-vps.sh
+```
+
+This command is read-only. It checks the trusted checkout, `/opt`, every deployment manifest and the installed root wrappers for ownership and SSH deploy-user write access, then reports node, OAuth Secret, TLS, storage, disk, DNS, Root Agent and GHCR readiness. It does not install services, change credentials or mutate Kubernetes resources.
+
+Review the complete PASS/WARN/FAIL output before running either installer below or dispatching `deploy-vps.yml`. Any FAIL is a hard blocker; do not bypass the checks. The production deployment workflow must remain gated on a reviewed preflight result.
+
 ## Host bootstrap sequence
 
 The first read-only preflight may report missing Root Agent, socket group, OAuth Secret or root-owned wrappers. Treat these as blockers; do not bypass them. After the output has been reviewed and host setup explicitly authorized, use only the reviewed installers:
